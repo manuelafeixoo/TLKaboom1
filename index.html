@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Kaboom 1</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Open+Sans:wght@600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --peach: #FFAC6E; --cream: #FFF4B5; --mint: #8ED193; --dark-mint: #5A8F5E;
+            --soft-red: #FF8A8A; --board-orange: #FFAC6E;
+            --bg-gradient: linear-gradient(135deg, #FFF5E1 0%, #E8F5E9 100%);
+        }
+
+        body { margin: 0; font-family: 'Open Sans', sans-serif; background: var(--bg-gradient); display: flex;
+        flex-direction: column; align-items: center; height: 100vh; overflow: hidden; }
+
+        #setup-screen, #game-screen, #end-game { text-align: center; width: 100%; max-width: 850px; box-sizing: border-box; }
+        #setup-screen { padding: 20px; overflow-y: auto; height: 100vh; }
+        #game-screen, #end-game { display: none; padding: 10px; }
+
+        .setup-section { background: rgba(255, 255, 255, 0.7); padding: 15px; border-radius: 20px; margin-bottom: 15px; border: 2px solid white; backdrop-filter: blur(5px); }
+        h1 { font-family: 'Fredoka One'; color: var(--peach); margin: 5px; font-size: 2.5rem; }
+        
+        .team-label { font-family: 'Fredoka One'; color: var(--dark-mint); margin-top: 10px; font-size: 1.1rem; text-transform: uppercase; }
+
+        .unit-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 10px; }
+        .unit-btn { background: white; border: 2px solid var(--peach); padding: 8px 18px; border-radius: 12px; cursor: pointer; color: var(--peach); font-weight: bold; font-size: 0.95rem; }
+        .unit-btn.selected { background: var(--peach); color: white; transform: scale(1.05); }
+
+        .mascot-box { padding: 8px; border: 2px solid #EEE; border-radius: 12px; cursor: pointer; background: white; display: inline-block; margin: 3px; font-size: 1.8rem; }
+        .mascot-box.selected { border-color: var(--peach); background: var(--cream); transform: scale(1.1); }
+
+        .start-btn { background: var(--mint); color: white; font-family: 'Fredoka One'; font-size: 1.5rem; padding: 12px 50px; border: none; border-radius: 50px; cursor: pointer; box-shadow: 0 4px 0 var(--dark-mint); margin-top: 10px; }
+
+        .scoreboard { display: flex; justify-content: space-around; gap: 10px; margin-bottom: 10px; }
+        .team-box { flex: 1; padding: 10px; border-radius: 20px; background: rgba(255,255,255,0.8); border: 2px solid white; display: flex; align-items: center; justify-content: center; gap: 15px; }
+        .team-box.active { background: #D1EAD3; border-color: var(--mint); transform: scale(1.03); }
+        .score { font-family: 'Fredoka One'; font-size: 1.8rem; color: var(--dark-mint); margin: 0; }
+
+        .sticks-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 15px; background: var(--board-orange); border-radius: 25px; border: 6px solid white; }
+        .stick { background: var(--cream); height: 75px; border-radius: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-family: 'Fredoka One'; color: var(--peach); border: 2px solid #F0D38A; }
+        .stick.used { visibility: hidden; }
+
+        #timer-container { width: 100%; height: 8px; background: rgba(0,0,0,0.05); border-radius: 10px; margin: 10px 0; overflow: hidden; display: none; }
+        #timer-bar { width: 100%; height: 100%; background: var(--mint); transition: width 0.1s linear; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); backdrop-filter: blur(8px); align-items: center; justify-content: center; z-index: 100; }
+        .modal-content { background: white; padding: 25px; border-radius: 40px; max-width: 500px; width: 85%; text-align: center; border: 3px solid var(--cream); }
+        .badge { background: var(--peach); color: white; padding: 5px 15px; border-radius: 10px; font-size: 0.8rem; text-transform: uppercase; }
+        .question-text { font-size: 1.3rem; font-weight: bold; margin: 20px 0; color: #444; line-height: 1.4; }
+        .ans-box { display: none; background: #F8FDF9; padding: 15px; border-radius: 15px; border: 2px solid var(--mint); color: var(--dark-mint); margin: 15px 0; font-weight: bold; }
+        .btn-reveal { background: var(--peach); color: white; border: none; padding: 10px 20px; border-radius: 15px; font-weight: bold; cursor: pointer; width: 100%; }
+        .btn-action { border: none; padding: 10px 20px; border-radius: 15px; color: white; font-weight: bold; cursor: pointer; flex: 1; }
+    </style>
+</head>
+<body>
+
+<div id="setup-screen">
+    <h1>Kaboom 1 💣</h1>
+    <div class="setup-section">
+        <div class="team-label">Team 1 Mascot</div>
+        <div id="gridM1"></div> 
+        <div class="team-label">Team 2 Mascot</div>
+        <div id="gridM2"></div>
+    </div>
+    <div class="setup-section">
+        <div class="unit-grid" id="unitGrid"></div>
+    </div>
+    <button class="start-btn" onclick="startGame()">START GAME</button>
+</div>
+
+<div id="game-screen">
+    <div class="scoreboard">
+        <div id="t1" class="team-box active">
+            <div style="display:flex; flex-direction:column; align-items:center;">
+                <small style="font-weight:bold; color:var(--dark-mint)">TEAM 1</small>
+                <span id="dispM1" style="font-size:2rem"></span>
+            </div>
+            <div class="score" id="s1">0</div>
+        </div>
+        <div id="t2" class="team-box">
+            <div style="display:flex; flex-direction:column; align-items:center;">
+                <small style="font-weight:bold; color:var(--dark-mint)">TEAM 2</small>
+                <span id="dispM2" style="font-size:2rem"></span>
+            </div>
+            <div class="score" id="s2">0</div>
+        </div>
+    </div>
+    <div id="timer-container"><div id="timer-bar"></div></div>
+    <div class="sticks-grid" id="sticks"></div>
+</div>
+
+<div class="modal" id="modal">
+    <div class="modal-content" id="mContent"></div>
+</div>
+
+<div id="end-game">
+    <div style="font-family:'Fredoka One'; color:var(--mint); font-size:3.5rem; margin-top: 50px;">WELL DONE! ✨</div>
+    <div id="winMascot" style="font-size:6rem"></div>
+    <h2 id="winnerName" style="font-family:'Fredoka One'; color:var(--peach); font-size:2.5rem;"></h2>
+    <p id="finalScore" style="font-weight:bold; font-size:1.5rem;"></p>
+    <button class="start-btn" onclick="location.reload()">REPLAY</button>
+</div>
+
+<script>
+/* 1. VOCABULARIO TL1  */
+const vocab = [
+    // Unit 1: FAMILY
+    {en:"Hello!", es:"¡Hola!", cat:"Unit 1"},
+    {en:"Good bye!", es:"¡Adiós!", cat:"Unit 1"},
+    {en:"Good morning!", es:"¡Buenos días!", cat:"Unit 1"},
+    {en:"What’s your name?", es:"¿Cómo te llamas?", cat:"Unit 1"},
+    {en:"My name is Luna", es:"Me llamo Luna.", cat:"Unit 1"},
+    {en:"What’s your favourite colour?", es:"¿Cuál es tu color favorito?", cat:"Unit 1"},
+    {en:"My favourite colour is red", es:"Mi color favorito es el rojo.", cat:"Unit 1"},
+    {en:"This is my mum", es:"Esta es mi madre.", cat:"Unit 1"},
+    {en:"This is my dad", es:"Este es mi padre.", cat:"Unit 1"},
+    {en:"This is my sister", es:"Esta es mi hermana.", cat:"Unit 1"},
+    {en:"This is my brother", es:"Este es mi hermano.", cat:"Unit 1"},
+    {en:"This is my granny", es:"Esta es mi abuela.", cat:"Unit 1"},
+    {en:"This is my grandad", es:"Esta es mi abuelo.", cat:"Unit 1"},
+    {en:"This is my family", es:"Esta es mi familia.", cat:"Unit 1"},
+    {en:"I love my family", es:"Quiero a mi familia.", cat:"Unit 1"},
+    {en:"How are you?", es:"¿Cómo estás?", cat:"Unit 1"},
+    {en:"I’m sad", es:"Estoy triste.", cat:"Unit 1"},
+    {en:"I’m happy", es:"Estoy feliz.", cat:"Unit 1"},
+    {en:"I’m tired", es:"Estoy cansado/a.", cat:"Unit 1"},
+    {en:"I’m hungry", es:"Tengo hambre.", cat:"Unit 1"},
+    {en:"I’m bored", es:"Estoy aburrido/a.", cat:"Unit 1"},
+    // Unit 2: SCHOOL
+    {en:"I’ve got a sharpener", es:"Tengo un sacapuntas.", cat:"Unit 2"},
+    {en:"I’ve got a book", es:"Tengo un libro.", cat:"Unit 2"},
+    {en:"I’ve got a yellow pencil", es:"Tengo un lápiz amarillo.", cat:"Unit 2"},
+    {en:"I’ve got a blue ruler", es:"Tengo una regla azul.", cat:"Unit 2"},
+    {en:"I’ve got a green pencil case", es:"Tengo un estuche verde.", cat:"Unit 2"},
+    {en:"I’ve got a pink rubber", es:"Tengo una goma rosa.", cat:"Unit 2"},
+    {en:"I’ve got a purple school bag", es:"Tengo una mochila morada.", cat:"Unit 2"},
+    {en:"I’ve got a red pen", es:"Tengo un bolígrafo rojo.", cat:"Unit 2"},
+    {en:"I’ve got an orange crayon", es:"Tengo una cera naranja.", cat:"Unit 2"},
+    {en:"I’ve got two crayons", es:"Tengo dos ceras.", cat:"Unit 2"},
+    {en:"I’ve got three pencils", es:"Tengo tres lápices.", cat:"Unit 2"},
+    {en:"I’ve got four books", es:"Tengo cuatro libros.", cat:"Unit 2"},
+    {en:"I’ve got five rulers", es:"Tengo cinco reglas.", cat:"Unit 2"},
+    {en:"What’s this?", es:"¿Qué es esto?", cat:"Unit 2"},
+    {en:"It’s a pen", es:"Es un bolígrafo.", cat:"Unit 2"},
+    {en:"It’s a school bag", es:"Es una mochila.", cat:"Unit 2"},
+    {en:"It’s a rubber", es:"Es una goma.", cat:"Unit 2"},
+    {en:"It’s a sharpener", es:"Es un sacapuntas.", cat:"Unit 2"},
+    {en:"It’s a pencil case", es:"Es un estuche.", cat:"Unit 2"},
+    {en:"It’s an orange pencil case", es:"Es un estuche naranja.", cat:"Unit 2"},
+    {en:"It’s a blue glue", es:"Es un pegamento azul.", cat:"Unit 2"},
+    // Unit 3: PETS
+    {en:"I’ve got a cat", es:"Tengo un gato.", cat:"Unit 3"},
+    {en:"I’ve got a rabbit", es:"Tengo un conejo.", cat:"Unit 3"},
+    {en:"I’ve got a big dog", es:"Tengo un perro grande.", cat:"Unit 3"},
+    {en:"I’ve got a small fish", es:"Tengo un pez pequeño.", cat:"Unit 3"},
+    {en:"I’ve got a grey mouse", es:"Tengo un ratón gris.", cat:"Unit 3"},
+    {en:"I’ve got a black spider", es:"Tengo una araña negra.", cat:"Unit 3"},
+    {en:"I’ve got a brown snake", es:"Tengo una serpiente marrón.", cat:"Unit 3"},
+    {en:"I’ve got a red and green parrot", es:"Tengo un loro rojo y verde.", cat:"Unit 3"},
+    {en:"I’ve got three cats", es:"Tengo tres gatos.", cat:"Unit 3"},
+    {en:"I’ve got two dogs", es:"Tengo dos perros.", cat:"Unit 3"},
+    {en:"I’ve got six rabbits", es:"Tengo seis conejos.", cat:"Unit 3"},
+    {en:"I’ve got four snakes", es:"Tengo cuatro serpientes.", cat:"Unit 3"},
+    {en:"Have you got a mouse? Yes, I have", es:"¿Tienes un ratón? Sí.", cat:"Unit 3"},
+    {en:"Have you got a parrot? No, I haven’t", es:"¿Tienes un loro? No.", cat:"Unit 3"},
+    {en:"Have you got a white rabbit? No, I haven’t", es:"¿Tienes un conejo blanco? No.", cat:"Unit 3"},
+    {en:"Have you got a yellow spider? No, I haven’t", es:"¿Tienes una araña amarilla? No.", cat:"Unit 3"},
+    {en:"I’ve got a big horse", es:"Tengo un caballo grande.", cat:"Unit 3"},
+    {en:"I’ve got a small hamster", es:"Tengo un hámster pequeño.", cat:"Unit 3"},
+    {en:"I’ve got a happy monkey", es:"Tengo un mono feliz.", cat:"Unit 3"},
+    {en:"I’ve got a green tortoise", es:"Tengo una tortuga verde.", cat:"Unit 3"},
+    // Unit 4: TOYS
+    {en:"It’s a plane", es:"Es un avión.", cat:"Unit 4"},
+    {en:"It’s a doll", es:"Es una muñeca.", cat:"Unit 4"},
+    {en:"It’s a game console", es:"Es una videoconsola.", cat:"Unit 4"},
+    {en:"It’s a teddy", es:"Es un peluche.", cat:"Unit 4"},
+    {en:"It’s a scooter", es:"Es un patinete.", cat:"Unit 4"},
+    {en:"It’s a yellow ball", es:"Es una pelota amarilla.", cat:"Unit 4"},
+    {en:"It’s a grey robot", es:"Es un robot gris.", cat:"Unit 4"},
+    {en:"What’s your favourite toy?", es:"¿Cuál es tu juguete favorito?", cat:"Unit 4"},
+    {en:"It’s a car", es:"Es un coche.", cat:"Unit 4"},
+    {en:"My favourite toy is a car", es:"Mi juguete favorito es un coche.", cat:"Unit 4"},
+    {en:"Is it big? Yes, it is", es:"¿Es grande? Sí.", cat:"Unit 4"},
+    {en:"Is it blue? No, it isn’t", es:"¿Es azul? No.", cat:"Unit 4"},
+    {en:"Is it green? Yes, it is", es:"¿Es verde? Sí.", cat:"Unit 4"},
+    {en:"Is it a scooter? Yes, it is", es:"¿Es un patinete? Sí.", cat:"Unit 4"},
+    {en:"How old are you? I’m six", es:"¿Cuántos años tienes? Tengo seis.", cat:"Unit 4"},
+    {en:"How old are you? I’m seven", es:"¿Cuántos años tienes? Tengo siete.", cat:"Unit 4"},
+    {en:"How old are you? I’m eight", es:"¿Cuántos años tienes? Tengo ocho.", cat:"Unit 4"},
+    {en:"How old are you? I’m nine", es:"¿Cuántos años tienes? Tengo nueve.", cat:"Unit 4"},
+    {en:"How old are you? I’m ten", es:"¿Cuántos años tienes? Tengo diez.", cat:"Unit 4"},
+    {en:"Happy birthday!", es:"¡Feliz cumpleaños!", cat:"Unit 4"},
+    // Unit 5: BODY
+    {en:"I’ve got a head", es:"Tengo cabeza.", cat:"Unit 5"},
+    {en:"I’ve got a nose", es:"Tengo nariz.", cat:"Unit 5"},
+    {en:"I’ve got two hands", es:"Tengo dos manos.", cat:"Unit 5"},
+    {en:"I’ve got two legs", es:"Tengo dos piernas.", cat:"Unit 5"},
+    {en:"I’ve got two eyes", es:"Tengo dos ojos.", cat:"Unit 5"},
+    {en:"I’ve got two feet", es:"Tengo dos pies.", cat:"Unit 5"},
+    {en:"I’ve got two arms", es:"Tengo dos brazos.", cat:"Unit 5"},
+    {en:"I’ve got ten fingers", es:"Tengo diez dedos (mano).", cat:"Unit 5"},
+    {en:"I’ve got ten toes", es:"Tengo diez dedos (pie).", cat:"Unit 5"},
+    {en:"Touch your knees", es:"Tócate las rodillas.", cat:"Unit 5"},
+    {en:"Touch your ears", es:"Tócate las orejas.", cat:"Unit 5"},
+    {en:"Touch your mouth", es:"Tócate la boca.", cat:"Unit 5"},
+    {en:"Touch your head", es:"Tócate la cabeza.", cat:"Unit 5"},
+    {en:"Clap your hands", es:"Aplaude.", cat:"Unit 5"},
+    {en:"Stamp your feet", es:"Pisotea.", cat:"Unit 5"},
+    {en:"Turn around", es:"Date la vuelta.", cat:"Unit 5"},
+    {en:"Jump", es:"Salta.", cat:"Unit 5"},
+    {en:"Run", es:"Corre.", cat:"Unit 5"},
+    {en:"Dance", es:"Baila.", cat:"Unit 5"},
+    // Unit 6: FOOD
+    {en:"I like soup", es:"Me gusta la sopa.", cat:"Unit 6"},
+    {en:"I like cheese", es:"Me gusta el queso.", cat:"Unit 6"},
+    {en:"I like fish", es:"Me gusta el pescado.", cat:"Unit 6"},
+    {en:"I like yogurt", es:"Me gusta el yogur.", cat:"Unit 6"},
+    {en:"I don’t like fruit", es:"No me gusta la fruta.", cat:"Unit 6"},
+    {en:"I like chicken", es:"Me gusta el pollo.", cat:"Unit 6"},
+    {en:"I don’t like salad", es:"No me gusta la ensalada.", cat:"Unit 6"},
+    {en:"I like meat", es:"Me gusta la carne.", cat:"Unit 6"},
+    {en:"I don’t like cake", es:"No me gusta el pastel.", cat:"Unit 6"},
+    {en:"I like bananas", es:"Me gustan los plátanos.", cat:"Unit 6"},
+    {en:"I don’t like oranges", es:"No me gustan las naranjas.", cat:"Unit 6"},
+    {en:"Do you like apples? Yes, I do", es:"¿Te gustan las manzanas? Sí.", cat:"Unit 6"},
+    {en:"Do you like pears? No, I don’t", es:"¿Te gustan las peras? No.", cat:"Unit 6"},
+    {en:"Do you like cheese? Yes, I do", es:"¿Te gusta el queso? Sí.", cat:"Unit 6"},
+    {en:"Do you like pasta? No, I don’t", es:"¿Te gusta la pasta? No.", cat:"Unit 6"},
+    {en:"Do you like yogurt? Yes, I do", es:"¿Te gusta el yogur? Sí.", cat:"Unit 6"},
+    {en:"I like fish and chicken", es:"Me gusta el pescado y el pollo.", cat:"Unit 6"},
+    {en:"I like soup and meat", es:"Me gusta la sopa y la carne.", cat:"Unit 6"},
+    {en:"I like salad and fruit", es:"Me gusta la ensalada y la fruta.", cat:"Unit 6"},
+    {en:"I like bananas and oranges", es:"Me gustan los plátanos y las naranjas.", cat:"Unit 6"}
+];
+
+const mascots = ["🦊","🐼","🤖","🦖","🦄","🦁","🐯","🐶"];
+let teamChoices = ["🦊", "🐼"], selectedUnits = [], teamScores = [0, 0], activeTeam = 0, cardsOpened = 0, timerInt;
+
+function initSetup() {
+    const grid1 = document.getElementById('gridM1'), grid2 = document.getElementById('gridM2');
+    mascots.forEach(m => {
+        const d1 = document.createElement('div'); d1.className = 'mascot-box'; d1.innerHTML = `<span>${m}</span>`;
+        d1.onclick = () => { teamChoices[0]=m; grid1.querySelectorAll('.mascot-box').forEach(x=>x.classList.remove('selected')); d1.classList.add('selected'); };
+        grid1.appendChild(d1);
+        const d2 = document.createElement('div'); d2.className = 'mascot-box'; d2.innerHTML = `<span>${m}</span>`;
+        d2.onclick = () => { teamChoices[1]=m; grid2.querySelectorAll('.mascot-box').forEach(x=>x.classList.remove('selected')); d2.classList.add('selected'); };
+        grid2.appendChild(d2);
+    });
+    const categories = [...new Set(vocab.map(v => v.cat))];
+    categories.forEach(n => {
+        const b = document.createElement('div'); b.className = 'unit-btn'; b.innerText = n;
+        b.onclick = () => { b.classList.toggle('selected'); toggleUnit(n); };
+        document.getElementById('unitGrid').appendChild(b);
+    });
+}
+
+function toggleUnit(n) { selectedUnits.includes(n) ? selectedUnits = selectedUnits.filter(x=>x!==n) : selectedUnits.push(n); }
+function shuffle(a) { for (let i=a.length-1; i>0; i--) { const j=Math.floor(Math.random()*(i+1)); [a[i], a[j]]=[a[j], a[i]]; } }
+
+function startGame() {
+    let filtered = vocab.filter(v => selectedUnits.includes(v.cat));
+    if(filtered.length < 16) return alert("Select at least 1 unit!");
+    shuffle(filtered);
+    let selectedQ = filtered.slice(0, 16);
+    
+    // 6 Tipos equilibrados: 3 de ES, EN, ORDER, FILL y 2 de NEG, FIX
+    const types = ['ES','EN','ORDER','FILL','NEG','FIX'];
+    let questionModes = [];
+    for(let i=0; i<3; i++) { questionModes.push('ES', 'EN', 'ORDER', 'FILL'); }
+    for(let i=0; i<2; i++) { questionModes.push('NEG', 'FIX'); }
+    shuffle(questionModes);
+
+    let deck = selectedQ.map((v, i) => ({ type: 'q', data: v, mode: questionModes[i] }));
+    deck.push({type:'swap'}, {type:'win10'}, {type:'win25'}, {type:'give'});
+    shuffle(deck);
+
+    document.getElementById('setup-screen').style.display='none';
+    document.getElementById('game-screen').style.display='block';
+    document.getElementById('dispM1').innerText=teamChoices[0];
+    document.getElementById('dispM2').innerText=teamChoices[1];
+    deck.forEach((card, i) => {
+        const s = document.createElement('div'); s.className = 'stick'; s.innerText = i+1;
+        s.onclick = () => openCard(card, s); document.getElementById('sticks').appendChild(s);
+    });
+}
+
+function openCard(card, el) {
+    if(el.classList.contains('used')) return;
+    cardsOpened++; el.classList.add('used');
+    const m = document.getElementById('modal'), content = document.getElementById('mContent');
+    m.style.display = 'flex';
+    if(card.type === 'q') {
+        const chall = getChall(card.data, card.mode);
+        startTimer();
+        content.innerHTML = `<span class="badge">${chall.type}</span><div class="question-text">${chall.q}</div>
+            <button class="btn-reveal" id="rev" onclick="showAns()">REVEAL ANSWER</button><div class="ans-box" id="ans">${chall.a}</div>
+            <div class="modal-actions" id="acts" style="display:none; gap:10px; justify-content:center; margin-top:15px;">
+                <button class="btn-action" style="background:var(--soft-red)" onclick="handleResult(false)">❌ WRONG</button>
+                <button class="btn-action" style="background:var(--mint)" onclick="handleResult(true)">✅ CORRECT</button>
+            </div>`;
+    } else { handleSpecial(card.type, content); }
+}
+
+function startTimer() {
+    const bar = document.getElementById('timer-bar'); document.getElementById('timer-container').style.display='block';
+    let w = 100; clearInterval(timerInt);
+    timerInt = setInterval(() => { w-=0.5; bar.style.width=w+'%'; if(w<=0) { clearInterval(timerInt); showAns(); } }, 75);
+}
+
+function getChall(item, mode) {
+    if(mode==='ES') return {type:"Spanish", q:item.en, a:item.es};
+    if(mode==='EN') return {type:"English", q:item.es, a:item.en};
+    if(mode==='ORDER') return {type:"Unscramble", q:item.en.split(' ').sort(()=>Math.random()-0.5).join(' / '), a:item.en};
+    if(mode==='NEG') return {type:"Negative", q:item.en, a: "(Check: don't / doesn't / haven't / isn't...)"};
+    if(mode==='FILL') {
+        let regex = /\b(the|is|are|at|in|on|a|to|my|this|got|of|can|your|you)\b/gi;
+        let qText = item.en.replace(regex, "_______");
+        if(qText === item.en) {
+            let words = item.en.split(' ');
+            let longest = words.reduce((a, b) => a.length > b.length ? a : b);
+            qText = item.en.replace(longest, "_______");
+        }
+        return {type:"Fill Blank", q:qText, a:item.en};
+    }
+    // FIX logic
+    let fixQ = item.en.replace(/\b(got|favourite|touch|like|family|this|is|morning|name|are|got)\b/gi, (match) => match.slice(0, -1));
+    if(fixQ === item.en) fixQ = item.en.replace(/[aeiou]/i, "x");
+    return {type:"Fix Error", q:fixQ, a:item.en};
+}
+
+function showAns() { clearInterval(timerInt); document.getElementById('ans').style.display='block'; document.getElementById('rev').style.display='none'; document.getElementById('acts').style.display='flex'; }
+function handleResult(c) { if(c) teamScores[activeTeam]+=10; nextTurn(); }
+
+function handleSpecial(type, content) {
+    if(type==='swap') { 
+        [teamScores[0], teamScores[1]] = [teamScores[1], teamScores[0]];
+        content.innerHTML = `<div style="font-size:3rem">🔄</div><h2 style="font-family:'Fredoka One'; color:var(--peach);">SWAP POINTS!</h2><button class="btn-reveal" onclick="nextTurn()">OK</button>`;
+    } else if(type==='win10') {
+        teamScores[activeTeam]+=10;
+        content.innerHTML = `<div style="font-size:3rem">✨</div><h2 style="font-family:'Fredoka One'; color:var(--mint);">WIN 10 POINTS!</h2><button class="btn-reveal" onclick="nextTurn()">AWESOME!</button>`;
+    } else if(type==='win25') {
+        teamScores[activeTeam]+=25;
+        content.innerHTML = `<div style="font-size:3rem">⭐</div><h2 style="font-family:'Fredoka One'; color:var(--mint);">WIN 25 POINTS!</h2><button class="btn-reveal" onclick="nextTurn()">JACKPOT!</button>`;
+    } else if(type==='give') {
+        content.innerHTML = `<div style="font-size:3rem">🎁</div><h2 style="font-family:'Fredoka One'; color:var(--peach);">GIVE POINTS!</h2><p>Choose amount to give to other team:</p>
+            <div style="display:flex; gap:10px; justify-content:center; margin-top:15px;">
+                ${[5,10,15,20].map(p => `<button class="btn-reveal" style="width:auto; padding:10px 20px" onclick="givePoints(${p})">${p}</button>`).join('')}
+            </div>`;
+    }
+}
+
+function givePoints(p) { teamScores[activeTeam===0?1:0]+=p; nextTurn(); }
+function nextTurn() { document.getElementById('modal').style.display='none'; document.getElementById('timer-container').style.display='none'; if(cardsOpened>=20) endGame(); else { activeTeam=activeTeam===0?1:0; updateUI(); } }
+function updateUI() { document.getElementById('s1').innerText=teamScores[0]; document.getElementById('s2').innerText=teamScores[1]; document.getElementById('t1').className='team-box'+(activeTeam===0?' active':''); document.getElementById('t2').className='team-box'+(activeTeam===1?' active':''); }
+
+function endGame() {
+    document.getElementById('game-screen').style.display='none';
+    document.getElementById('end-game').style.display='block';
+    const win = teamScores[0] > teamScores[1] ? 0 : 1;
+    document.getElementById('winnerName').innerText = teamScores[0] === teamScores[1] ? "DRAW!" : `TEAM ${win+1} WINS!`;
+    document.getElementById('winMascot').innerText = teamScores[0] === teamScores[1] ? "🤝" : teamChoices[win];
+    document.getElementById('finalScore').innerText = `${teamScores[0]} - ${teamScores[1]}`;
+}
+
+initSetup();
+</script>
+</body>
+</html>
